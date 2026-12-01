@@ -57,6 +57,13 @@
         <h2>其他參數</h2>
         <div class="field-grid">
           <div>
+            <label for="principal">本金（選填）</label>
+            <div class="input-wrap">
+              <input type="number" id="principal" inputmode="numeric" step="1000" min="0">
+              <span class="unit">元</span>
+            </div>
+          </div>
+          <div>
             <label for="currentPrice">目前股價</label>
             <div class="input-wrap">
               <input type="number" id="currentPrice" inputmode="decimal" step="0.01" value="95">
@@ -129,6 +136,11 @@
           <div class="tile">
             <div class="k">報酬率 ROI（手續費原價）</div>
             <div class="v mono" id="sumRoi">--</div>
+          </div>
+          <div class="tile wide" id="sumRemainTile" hidden>
+            <div class="k">買進後剩下金額（本金 − 總買進成本）</div>
+            <div class="v mono" id="sumRemain">--</div>
+            <div class="sub" id="sumRemainNote"></div>
           </div>
           <div class="tile wide" id="sumPnlTile">
             <div class="k">淨損益（已扣買賣成本）</div>
@@ -210,7 +222,7 @@
           </div>
         </div>
         <div class="foot-note">
-          除了「淨損益」的「目前 X 折」欄以外，本頁所有數字（總買進成本、加權平均成本、逐筆明細、帳面損益、報酬率、損益兩平價）都以<strong>手續費原價（10 折）</strong>計算，跟個股／ETF 試算頁的基準一致。每筆買進成本 = 價格 × 股數 + 手續費；加權平均成本 = 總買進成本 ÷ 總股數。手續費 = 成交金額 × 0.1425% × (折數 ÷ 10)，每筆分開計算，小數點無條件捨去，未達低消以低消計。證交稅只在賣出時收，小數點無條件捨去。淨損益 = 以現價全部賣出、扣除賣出手續費與證交稅後拿到的錢 − 總買進成本；「目前 X 折」欄把買進與賣出手續費都改用你的折數重算，「折扣省下差價」= 目前折數淨損益 − 原價淨損益。帳面損益 = 目前市值 − 總買進成本，未扣賣出成本，方便跟券商 App 對照。損益兩平價則是扣除賣出手續費與證交稅後，全部賣出剛好不賺不賠的最低賣價（以 0.01 元計）；可掛單價則依升降單位往上調整：個股未滿 10 元一跳 0.01、10～50 元 0.05、50～100 元 0.1、100～500 元 0.5、500～1,000 元 1、1,000 元以上 5；ETF 未滿 50 元 0.01、50 元以上 0.05。商品類型選「自訂」時不顯示可掛單價。「證交稅率」會依商品類型自動帶入；商品類型選「自訂」時才可以自己填寫。
+          除了「淨損益」的「目前 X 折」欄以外，本頁所有數字（總買進成本、加權平均成本、逐筆明細、帳面損益、報酬率、損益兩平價）都以<strong>手續費原價（10 折）</strong>計算，跟個股／ETF 試算頁的基準一致。每筆買進成本 = 價格 × 股數 + 手續費；加權平均成本 = 總買進成本 ÷ 總股數。手續費 = 成交金額 × 0.1425% × (折數 ÷ 10)，每筆分開計算，小數點無條件捨去，未達低消以低消計。證交稅只在賣出時收，小數點無條件捨去。淨損益 = 以現價全部賣出、扣除賣出手續費與證交稅後拿到的錢 − 總買進成本；「目前 X 折」欄把買進與賣出手續費都改用你的折數重算，「折扣省下差價」= 目前折數淨損益 − 原價淨損益。買進後剩下金額 = 本金 − 總買進成本（手續費原價），本金沒填就不顯示。帳面損益 = 目前市值 − 總買進成本，未扣賣出成本，方便跟券商 App 對照。損益兩平價則是扣除賣出手續費與證交稅後，全部賣出剛好不賺不賠的最低賣價（以 0.01 元計）；可掛單價則依升降單位往上調整：個股未滿 10 元一跳 0.01、10～50 元 0.05、50～100 元 0.1、100～500 元 0.5、500～1,000 元 1、1,000 元以上 5；ETF 未滿 50 元 0.01、50 元以上 0.05。商品類型選「自訂」時不顯示可掛單價。「證交稅率」會依商品類型自動帶入；商品類型選「自訂」時才可以自己填寫。
         </div>
       </div>
 
@@ -252,7 +264,7 @@
   const TAX_PRESETS = { stock: '0.3', etf: '0.1', bond: '0' };
   const TICK_TYPES = { stock: 'stock', etf: 'etf', bond: 'etf' };
   const STORAGE_KEY = 'avgCostCalc:' + location.pathname;
-  const FIELDS = ['currentPrice','feeDiscount','minFee','assetType','sellTaxPct'];
+  const FIELDS = ['principal','currentPrice','feeDiscount','minFee','assetType','sellTaxPct'];
 
   let lastResult = null;
   let lots = [
@@ -397,6 +409,16 @@
     $('labelSell').classList.toggle('loss', !isProfit);
   }
 
+  // The remaining-cash tile only appears when a principal (0 or more) has been entered
+  function renderRemain(totalCost){
+    const principal = parseFloat($('principal').value);
+    const show = principal >= 0;
+    $('sumRemainTile').hidden = !show;
+    const remain = show && totalCost !== null ? Math.round(principal) - Math.round(totalCost) : null;
+    $('sumRemain').textContent = remain === null ? '--' : fmtMoney(remain);
+    $('sumRemainNote').textContent = remain !== null && remain < 0 ? '本金不足，還差 ' + fmtMoney(-remain) : '';
+  }
+
   function resetPnl(){
     ['sumMarket','sumPnlBook','sumRoi','sumPnlFull','sumPnl','sumPnlDiff'].forEach(id => { $(id).textContent = '--'; setSign($(id), 0); });
   }
@@ -407,6 +429,7 @@
     $('sumAvgNoFee').textContent = '';
     $('lotBody').innerHTML = '';
     resetPnl();
+    renderRemain(null);
     renderInsight(null);
     renderGauge(null);
   }
@@ -458,6 +481,8 @@
     $('sumCost').textContent = fmtMoney(totalCost);
     $('sumAvg').textContent = fmtPrice(avg);
     $('sumAvgNoFee').textContent = '不含手續費：' + fmtPrice(totalAmount / totalShares);
+
+    renderRemain(totalCost);
 
     $('lotBody').innerHTML = rows.map(r => `
       <tr>
@@ -537,7 +562,7 @@
     if(inputs.length) inputs[0].focus();
   });
 
-  ['currentPrice','feeDiscount','minFee'].forEach(f => $(f).addEventListener('input', update));
+  ['principal','currentPrice','feeDiscount','minFee'].forEach(f => $(f).addEventListener('input', update));
   function syncTaxField(){
     const preset = TAX_PRESETS[$('assetType').value];
     if(preset !== undefined) $('sellTaxPct').value = preset;
