@@ -73,9 +73,10 @@
           <div>
             <label for="feeDiscount">手續費折數</label>
             <div class="input-wrap">
-              <input type="number" id="feeDiscount" inputmode="decimal" step="0.1" value="2.8">
+              <input type="number" id="feeDiscount" inputmode="decimal" step="0.1" min="0" max="10" value="2.8">
               <span class="unit">折</span>
             </div>
+            <p class="input-error" id="err-feeDiscount" hidden>手續費折數請填 0～10（例如 2.8 折填 2.8）</p>
           </div>
           <div>
             <label for="minFee">單筆手續費低消</label>
@@ -110,7 +111,7 @@
           <h2>試算結果</h2>
           <button id="copyResultBtn" class="copy-btn" type="button">📋 複製結果</button>
         </div>
-        <p class="empty-hint">請至少輸入一筆有效的買進價格與股數，並確認其他參數（手續費折數、低消、證交稅率）沒有填負數。</p>
+        <p class="empty-hint">請至少輸入一筆有效的買進價格與股數，並確認手續費折數在 0～10 之間、低消與證交稅率沒有填負數。</p>
         <div class="tiles">
           <div class="tile">
             <div class="k">總持有股數</div>
@@ -419,6 +420,9 @@
     $('sumRemainNote').textContent = remain !== null && remain < 0 ? '本金不足，還差 ' + fmtMoney(-remain) : '';
   }
 
+  // Keeps float noise from showing an exact break-even as a tiny loss
+  const roundCents = n => Math.round(n * 100) / 100;
+
   function resetPnl(){
     ['sumMarket','sumPnlBook','sumRoi','sumPnlFull','sumPnl','sumPnlDiff'].forEach(id => { $(id).textContent = '--'; setSign($(id), 0); });
   }
@@ -440,7 +444,8 @@
     const feeDiscount = parseFloat($('feeDiscount').value);
     const minFee = parseFloat($('minFee').value);
     const taxPct = parseFloat($('sellTaxPct').value);
-    if(!isFinite(feeDiscount) || feeDiscount < 0 || !isFinite(minFee) || minFee < 0 || !isFinite(taxPct) || taxPct < 0 || taxPct >= 100){
+    $('err-feeDiscount').hidden = !(feeDiscount < 0 || feeDiscount > 10);
+    if(!isFinite(feeDiscount) || feeDiscount < 0 || feeDiscount > 10 || !isFinite(minFee) || minFee < 0 || !isFinite(taxPct) || taxPct < 0 || taxPct >= 100){
       resetAll();
       return;
     }
@@ -501,7 +506,7 @@
     const tradable = tradablePrice(bep, TICK_TYPES[$('assetType').value], totalCost, totalShares, 1, minFee, tax);
 
     const current = parseFloat($('currentPrice').value);
-    const netFull = current > 0 ? sellNet(current, totalShares, 1, minFee, tax) - totalCost : 0;
+    const netFull = current > 0 ? roundCents(sellNet(current, totalShares, 1, minFee, tax) - totalCost) : 0;
     const prices = rows.map(r => r.price);
     renderInsight({
       avg, avgNoFee: totalAmount / totalShares, cost: totalCost, shares: totalShares, count: rows.length,
@@ -519,7 +524,7 @@
 
     const market = current * totalShares;
     const bookPnl = market - totalCost;
-    const net = sellNet(current, totalShares, discount, minFee, tax) - totalCostDiscounted;
+    const net = roundCents(sellNet(current, totalShares, discount, minFee, tax) - totalCostDiscounted);
     const savings = net - netFull;
     const roi = netFull / totalCost * 100;
     $('sumMarket').textContent = fmtMoney(market);

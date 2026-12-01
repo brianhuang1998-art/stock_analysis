@@ -158,12 +158,12 @@ h1{
 
 .layout{
   display:grid;
-  grid-template-columns:1.55fr 1fr;
+  grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);
   gap:var(--sp-5);
   align-items:start;
 }
 @media (max-width:860px){
-  .layout{grid-template-columns:1fr;}
+  .layout{grid-template-columns:minmax(0,1fr);}
 }
 /* 圖表左、「圖如何解讀」右（窄螢幕改上下排） */
 .chart-split{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:var(--sp-5);align-items:start;}
@@ -330,6 +330,8 @@ label{
 .tile.loss .v{color:var(--down-text);}
 .tile.wide{grid-column:span 3;}
 @media (max-width:640px){ .tile.wide{grid-column:span 2;} }
+/* Very narrow phones: two columns of large numbers no longer fit */
+@media (max-width:360px){ .tiles{grid-template-columns:minmax(0,1fr);} .tile.wide{grid-column:span 1;} }
 .pnl-compare{
   display:grid;
   grid-template-columns:1fr 1fr 1fr;
@@ -658,6 +660,15 @@ label{
 .lot-del:hover{border-color:var(--loss);color:var(--loss-text);}
 .lot-del[hidden]{display:block;visibility:hidden;}
 .lot-actions{margin-top:var(--sp-4);}
+/* Phones: the row number moves to its own line and ▲▼ are hidden, so the price and share values stay readable */
+@media (max-width:480px){
+  .lot-head,.lot-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;gap:6px var(--sp-2);}
+  .lot-head span:first-child{display:none;}
+  .lot-idx{grid-column:1 / -1;}
+  .lot-row .input-wrap input{padding:10px 30px 10px 10px;}
+  .lot-row .input-wrap .unit{right:10px;}
+  .lot-row .stepper{display:none;}
+}
 
 /* 定期定額複利試算: headline gain tile */
 #sumGainTile .k{font-size:var(--fs-lg);font-weight:700;color:var(--navy);}

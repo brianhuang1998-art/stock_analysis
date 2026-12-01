@@ -10,6 +10,9 @@ function calcFee(amount, feeDiscount, minFee){
   return Math.max(minFee, floorMoney(amount * FEE_RATE * feeDiscount));
 }
 
+// Money amounts are floats, so an exact break-even can come out like 56022.99999999999 vs 56023; differences this small count as equal
+const MONEY_EPS = 1e-6;
+
 function sellNet(price, shares, feeDiscount, minFee, taxRate){
   const amount = price * shares;
   return amount - calcFee(amount, feeDiscount, minFee) - floorMoney(amount * taxRate);
@@ -21,7 +24,7 @@ function breakevenPrice(cost, shares, feeDiscount, minFee, taxRate){
   if(keep <= 0) return null;
   const est = Math.max(cost / (shares * keep), (cost + minFee) / (shares * (1 - taxRate)));
   let cents = Math.max(1, Math.floor((est - 3 / (shares * keep)) * 100) - 1);
-  while(sellNet(cents / 100, shares, feeDiscount, minFee, taxRate) < cost) cents++;
+  while(sellNet(cents / 100, shares, feeDiscount, minFee, taxRate) < cost - MONEY_EPS) cents++;
   return cents / 100;
 }
 
@@ -48,7 +51,7 @@ function tradablePrice(breakeven, tickType, cost, shares, feeDiscount, minFee, t
   let cents = Math.round(breakeven * 100);
   const t = tickCents(cents, tickType);
   cents = Math.ceil(cents / t) * t;
-  while(sellNet(cents / 100, shares, feeDiscount, minFee, taxRate) < cost) cents += tickCents(cents, tickType);
+  while(sellNet(cents / 100, shares, feeDiscount, minFee, taxRate) < cost - MONEY_EPS) cents += tickCents(cents, tickType);
   return cents / 100;
 }
 
@@ -62,7 +65,8 @@ function calculateTrade(buyPrice, sellPrice, shares, taxRate, feeDiscount, minFe
   const tax = floorMoney(sellAmount * taxRate);
 
   const totalCost = buyFee + sellFee + tax;
-  const netPnl = grossProfit - totalCost;
+  // Rounded to cents so an exact break-even is 0, not a tiny negative number
+  const netPnl = Math.round((grossProfit - totalCost) * 100) / 100;
   const roiPct = (netPnl / (buyAmount + buyFee)) * 100;
 
   const breakeven = breakevenPrice(buyAmount + buyFee, shares, feeDiscount, minFee, taxRate);

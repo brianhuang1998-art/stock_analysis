@@ -89,9 +89,10 @@
           <div>
             <label for="feeDiscount">手續費折數</label>
             <div class="input-wrap">
-              <input type="number" id="feeDiscount" inputmode="decimal" step="0.1" value="2.8">
+              <input type="number" id="feeDiscount" inputmode="decimal" step="0.1" min="0" max="10" value="2.8">
               <span class="unit">折</span>
             </div>
+            <p class="input-error" id="err-feeDiscount" hidden>手續費折數請填 0～10（例如 2.8 折填 2.8）</p>
           </div>
           <div>
             <label for="minFee">單筆手續費低消</label>
@@ -122,7 +123,7 @@
           <h2>即時損益總覽</h2>
           <button id="copyResultBtn" class="copy-btn" type="button">📋 複製結果</button>
         </div>
-        <p class="empty-hint">請輸入有效的數值：買進價、賣出價與股數需大於 0，手續費折數、低消與證交稅率不可為負數。</p>
+        <p class="empty-hint">請輸入有效的數值：買進價、賣出價與股數需大於 0，手續費折數需在 0～10 之間，低消與證交稅率不可為負數。</p>
         <div class="tiles">
           <div class="tile">
             <div class="k">帳面毛利</div>

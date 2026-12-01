@@ -36,7 +36,7 @@ function clearResults(){
   $('detailNormal').innerHTML = '';
   $('detailDay').innerHTML = '';
   $('gaugeTrack').parentElement.hidden = true;
-  $('insightBody').innerHTML = '<p>請輸入有效的數值：買進價、賣出價與股數需大於 0，手續費折數、低消與證交稅率不可為負數。</p>';
+  $('insightBody').innerHTML = '<p>請輸入有效的數值：買進價、賣出價與股數需大於 0，手續費折數需在 0～10 之間，低消與證交稅率不可為負數。</p>';
 }
 
 function updateCalculator(){
@@ -48,8 +48,11 @@ function updateCalculator(){
   const taxNormalPct = parseFloat($('taxNormalPct').value);
   const taxDayPct = parseFloat($('taxDayPct').value);
 
+  // feeDiscount is already a fraction here, so 10 折 = 1
+  $('err-feeDiscount').hidden = !(feeDiscount < 0 || feeDiscount > 1);
+
   const valid = buyPrice > 0 && sellPrice > 0 && shares > 0
-    && feeDiscount >= 0 && minFee >= 0
+    && feeDiscount >= 0 && feeDiscount <= 1 && minFee >= 0
     && taxNormalPct >= 0 && taxNormalPct < 100 && taxDayPct >= 0 && taxDayPct < 100;
   if(!valid){
     clearResults();
