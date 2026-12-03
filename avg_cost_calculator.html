@@ -77,6 +77,7 @@
               <input type="number" id="minFee" inputmode="numeric" step="1" value="20">
               <span class="unit">元</span>
             </div>
+            <p class="input-hint" id="hint-oddLot" hidden><span id="hint-oddLot-text">股數不滿 1,000 股屬於零股交易：富邦等多數券商零股沒有 20 元低消，手續費未滿 1 元才收 1 元。</span> <button type="button" class="hint-btn" id="oddLotFix">低消改成 1 元</button></p>
           </div>
           <div>
             <label for="assetType">商品類型</label>
@@ -438,8 +439,15 @@
     renderGauge(null);
   }
 
+  const showOddLotHint = Util.oddLotHint();
+
   function update(){
     saveStored();
+
+    // Only one 低消 applies to every lot, so warn when whole-lot and odd-lot buys are mixed
+    const lotShares = lots.filter(l => parseFloat(l.price) > 0 && parseInt(l.shares, 10) > 0).map(l => parseInt(l.shares, 10));
+    const oddCount = lotShares.filter(n => n < 1000).length;
+    showOddLotHint(oddCount > 0, oddCount < lotShares.length ? '本頁只能設一個低消，整股和零股混在一起時，整股那幾筆改成 1 元會略為低估。' : '');
 
     const feeDiscount = parseFloat($('feeDiscount').value);
     const minFee = parseFloat($('minFee').value);

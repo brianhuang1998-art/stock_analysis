@@ -12,6 +12,7 @@ const FIELD_IDS = ['buyPrice','sellPrice','shares','feeDiscount','minFee','taxNo
 let selectedMode = 'normal';
 let tickType = 'stock';
 let hasResult = false;
+const showOddLotHint = Util.oddLotHint();
 
 function renderDetail(el, r){
   el.innerHTML = `
@@ -47,6 +48,8 @@ function updateCalculator(){
   const minFee = parseInt($('minFee').value, 10);
   const taxNormalPct = parseFloat($('taxNormalPct').value);
   const taxDayPct = parseFloat($('taxDayPct').value);
+
+  showOddLotHint(shares > 0 && shares < 1000);
 
   // feeDiscount is already a fraction here, so 10 折 = 1
   $('err-feeDiscount').hidden = !(feeDiscount < 0 || feeDiscount > 1);

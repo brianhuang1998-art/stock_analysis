@@ -66,5 +66,24 @@ window.Util = (function(){
     el.style.left = Math.max(0, Math.min(trackW - w, p / 100 * trackW - w / 2)) + 'px';
   }
 
-  return { store, fmt, copyText, setSign, setEmpty, positionLabel };
+  // 零股 orders (under 1,000 shares) have no 20 元 minimum at most brokers. Returns show(isOddLot, extraText):
+  // the hint under #minFee appears only for an odd lot while 低消 is above 1; its button sets 低消 to 1
+  // and fires an input event, so the page's own listeners save and recalculate.
+  function oddLotHint(){
+    const hint = document.getElementById('hint-oddLot');
+    const text = document.getElementById('hint-oddLot-text');
+    const minFee = document.getElementById('minFee');
+    if(!hint) return () => {};
+    const base = text.textContent;
+    document.getElementById('oddLotFix').addEventListener('click', () => {
+      minFee.value = '1';
+      minFee.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    return (isOddLot, extraText) => {
+      hint.hidden = !(isOddLot && parseFloat(minFee.value) > 1);
+      text.textContent = base + (extraText || '');
+    };
+  }
+
+  return { store, fmt, copyText, setSign, setEmpty, positionLabel, oddLotHint };
 })();
