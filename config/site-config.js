@@ -44,7 +44,7 @@ self.SITE = {
           "title": "目標%數試算",
           "href": "target_price_calculator.html",
           "icon": "%",
-          "desc": "輸入價格，即時算出漲跌 1%～30% 各百分比對應的目標價。",
+          "desc": "輸入價格，即時算出漲跌 1%～60% 各百分比對應的目標價。",
           "keywords": "目標價 漲跌幅 升降單位 掛單"
         },
         {
